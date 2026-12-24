@@ -13,6 +13,9 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
 fi
 api() { curl -fsSL --retry 3 "${headers[@]}" "$API/$1"; }
 
+# upstream_file <tag> <path>
+upstream_file() { api "$UPSTREAM/contents/$2?ref=$1" | jq -r .content | base64 -d; }
+
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 # asset_sha256 <release json> <asset name>
@@ -51,7 +54,7 @@ generate() {
     *) die "unknown channel: $channel" ;;
   esac
 
-  local tag upstream_version version electron="" ffmpeg_release sha_cli="" sha_deb="" sha_ffmpeg=""
+  local tag upstream_version version electron="" ffmpeg_release sha_cli="" cloudflared_min="" sha_deb="" sha_ffmpeg=""
   tag="$(jq -r .tag_name <<<"$release")"
   # These values end up in a spec file that gets executed: accept known formats only
   [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+\.[0-9]+)?$ ]] || die "unexpected tag: $tag"
@@ -63,9 +66,12 @@ generate() {
 
   if [[ "$channel" == cli ]]; then
     sha_cli="$(asset_sha256 "$release" "t3-$upstream_version-linux-x64.tar.gz")"
+    cloudflared_min="$(upstream_file "$tag" packages/shared/src/relayClient.ts |
+      sed -n 's/^export const CLOUDFLARED_MIN_VERSION = "\(.*\)";$/\1/p')"
+    [[ "$cloudflared_min" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] ||
+      die "unexpected minimum cloudflared version: $cloudflared_min"
   else
-    electron="$(curl -fsSL --retry 3 \
-      "https://raw.githubusercontent.com/$UPSTREAM/$tag/apps/desktop/package.json" |
+    electron="$(upstream_file "$tag" apps/desktop/package.json |
       jq -r '.dependencies.electron // .devDependencies.electron')"
     [[ "$electron" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "unexpected Electron version: $electron"
     ffmpeg_release="$(api "electron/electron/releases/tags/v$electron")"
@@ -85,6 +91,7 @@ generate() {
   out="${out//@VERSION@/"$version"}"
   out="${out//@ELECTRON_VERSION@/"$electron"}"
   out="${out//@SHA256_CLI@/"$sha_cli"}"
+  out="${out//@CLOUDFLARED_MIN@/"$cloudflared_min"}"
   out="${out//@SHA256_DEB@/"$sha_deb"}"
   out="${out//@SHA256_FFMPEG@/"$sha_ffmpeg"}"
 

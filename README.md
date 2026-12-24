@@ -32,6 +32,8 @@ t3 connect status
 - Do not use `t3 up`, `t3 service install` or `t3 update`. They download a separate copy into
   `~/.t3` and `~/.local/bin` that zypper does not update.
 - Do not run the desktop app on the same machine at the same time, both use `~/.t3`.
+- T3 Connect needs `cloudflared`. `t3-server` uses the openSUSE package if this T3 Code release
+  accepts its version. Otherwise T3 Code downloads its own copy into `~/.t3/tools`.
 - Settings such as `T3CODE_PORT` go in `~/.t3/service.env`. Logs are in `~/.t3/userdata/logs`.
 
 ## Differences from the upstream .deb

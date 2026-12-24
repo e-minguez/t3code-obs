@@ -13,6 +13,8 @@
 %global upstream_tag @TAG@
 %global upstream_version @UPSTREAM_VERSION@
 %global appdir %{_libdir}/%{name}
+# Oldest cloudflared this T3 Code release accepts
+%global cloudflared_min @CLOUDFLARED_MIN@
 
 # Requires are generated from the main binary only: node_modules also holds
 # helpers for other libcs and CPUs.
@@ -29,7 +31,11 @@ URL:            https://github.com/pingdotgg/t3code
 Source0:        https://github.com/pingdotgg/t3code/releases/download/%{upstream_tag}/t3-%{upstream_version}-linux-x64.tar.gz
 Source1:        https://raw.githubusercontent.com/pingdotgg/t3code/%{upstream_tag}/LICENSE
 BuildRequires:  systemd-rpm-macros
+Requires:       coreutils
+Requires:       sed
 Recommends:     git-core
+# Tunnel for T3 Connect. Without it T3 Code downloads its own copy.
+Recommends:     cloudflared >= %{cloudflared_min}
 %{?systemd_ordering}
 ExclusiveArch:  x86_64
 
@@ -61,6 +67,25 @@ rm %{buildroot}%{appdir}/LICENSE
 chmod -R u=rwX,go=rX %{buildroot}%{appdir}
 ln -s %{appdir}/t3 %{buildroot}%{_bindir}/t3
 
+install -d %{buildroot}%{_libexecdir}/%{name}
+cat > %{buildroot}%{_libexecdir}/%{name}/t3-server <<'SCRIPT'
+#!/bin/sh
+# Use cloudflared from the distribution for T3 Connect if this T3 Code release
+# accepts it. Otherwise T3 Code uses the copy it manages in ~/.t3/tools.
+min=%{cloudflared_min}
+system=/usr/bin/cloudflared
+if [ -z "$T3CODE_CLOUDFLARED_PATH" ] && [ -x "$system" ]; then
+  version=$("$system" --version 2>/dev/null |
+    sed -n 's/^cloudflared version \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
+  if [ -n "$version" ] &&
+     [ "$(printf '%%s\n' "$min" "$version" | sort -V | head -n 1)" = "$min" ]; then
+    export T3CODE_CLOUDFLARED_PATH="$system"
+  fi
+fi
+exec %{_bindir}/t3 serve
+SCRIPT
+chmod 0755 %{buildroot}%{_libexecdir}/%{name}/t3-server
+
 install -d %{buildroot}%{_userunitdir}
 cat > %{buildroot}%{_userunitdir}/t3-server.service <<'UNIT'
 [Unit]
@@ -76,7 +101,7 @@ WorkingDirectory=%%h
 # Coding agents are often installed in the home directory
 Environment=PATH=%%h/.local/bin:%%h/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 EnvironmentFile=-%%h/.t3/service.env
-ExecStart=%{_bindir}/t3 serve
+ExecStart=%{_libexecdir}/%{name}/t3-server
 # Standard output includes a pairing token, keep it out of the journal.
 # Logs are in ~/.t3/userdata/logs. Use "t3 pair" to pair a device.
 StandardOutput=null
@@ -110,6 +135,7 @@ test "$(%{buildroot}%{appdir}/t3 --version)" = "t3 v%{upstream_version}"
 %license LICENSE
 %{_bindir}/t3
 %{appdir}
+%{_libexecdir}/%{name}
 %{_userunitdir}/t3-server.service
 
 %changelog
