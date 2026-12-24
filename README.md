@@ -13,7 +13,26 @@ sudo zypper ar -f https://download.opensuse.org/repositories/home:/eminguez:/t3c
 
 sudo zypper in t3code            # stable
 sudo zypper in t3code-nightly    # nightly, can be installed next to stable
+sudo zypper in t3code-cli        # t3 command and headless server, no desktop app
 ```
+
+## Headless server (t3code-cli)
+
+Runs agents on this machine for the T3 Code app on other devices, through T3 Connect:
+
+```sh
+t3 connect link                              # sign in, use the same account on the other device
+systemctl --user enable --now t3-server
+loginctl enable-linger                       # keep running after logout, start at boot
+t3 connect status
+```
+
+- After `zypper up`, run `systemctl --user restart t3-server`. Updates do not restart it because
+  that would interrupt running agents.
+- Do not use `t3 up`, `t3 service install` or `t3 update`. They download a separate copy into
+  `~/.t3` and `~/.local/bin` that zypper does not update.
+- Do not run the desktop app on the same machine at the same time, both use `~/.t3`.
+- Settings such as `T3CODE_PORT` go in `~/.t3/service.env`. Logs are in `~/.t3/userdata/logs`.
 
 ## Differences from the upstream .deb
 
@@ -26,7 +45,7 @@ sudo zypper in t3code-nightly    # nightly, can be installed next to stable
 ## How it works
 
 1. `.github/workflows/update.yml` runs daily. `generate.sh` reads the latest upstream releases
-   and renders `template/t3code.spec.in` into `t3code/` and `t3code-nightly/`.
+   and renders `template/*.spec.in` into `t3code/`, `t3code-nightly/` and `t3code-cli/`.
 2. The workflow pushes the result and triggers the OBS source services with a token.
 3. OBS fetches the spec from this repo, downloads the sources, builds, signs and publishes.
    The build verifies the SHA-256 checksums.

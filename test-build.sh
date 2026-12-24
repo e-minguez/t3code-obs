@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Build, lint, install and start a package in an openSUSE container, the way
 # OBS would: sources come from obs-service-download_files, build has no network.
-# Usage: ./test-build.sh <leap:16.1|tumbleweed> <t3code|t3code-nightly>
+# Usage: ./test-build.sh <leap:16.1|tumbleweed> <t3code|t3code-nightly|t3code-cli>
 set -euo pipefail
 distro="${1:?distro}" package="${2:?package}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tag="${distro//:/-}"
+binary=t3code
+if [[ "$package" == t3code-cli ]]; then binary=t3; fi
 version="$(awk '$1 == "Version:" {print $2; exit}' "$root/$package/$package.spec")"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/t3code-obs"
 sources="$cache/sources/$package-$version"
@@ -18,7 +20,7 @@ mkdir -p "$cache/sources" "$work"
 podman build -q -t "$build_image" - >/dev/null <<DOCKER &
 FROM registry.opensuse.org/opensuse/$distro
 RUN zypper -n ref && zypper -n in --no-recommends rpm-build rpmlint binutils \
-  desktop-file-utils hicolor-icon-theme unzip xz tar gzip gawk findutils \
+  desktop-file-utils hicolor-icon-theme unzip xz tar gzip gawk findutils systemd-rpm-macros \
   obs-service-download_files build
 DOCKER
 build_pid=$!
@@ -62,8 +64,14 @@ rc=0
   zypper -nq --no-gpg-checks in --no-recommends /out/$package.x86_64.rpm >/tmp/zypper.log 2>&1 ||
     { tail -30 /tmp/zypper.log; exit 1; }
   rpm -V $package
-  if ldd /usr/lib64/$package/t3code | grep 'not found'; then exit 1; fi
+  if ldd /usr/lib64/$package/$binary | grep 'not found'; then exit 1; fi
   useradd -m t
+  if [[ $binary == t3 ]]; then
+    su t -c 'timeout 25 t3 serve' >/tmp/app.log 2>&1 &
+    sleep 15
+    curl -fsS -o /dev/null -w 'web app: HTTP %{http_code}\n' http://127.0.0.1:3773/
+    exit
+  fi
   Xvfb :9 >/dev/null 2>&1 &
   sleep 2
   # --no-sandbox: the container does not allow nested user namespaces

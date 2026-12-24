@@ -24,7 +24,7 @@ jobs:
 
       - name: Commit and push
         run: |
-          git add t3code t3code-nightly
+          git add t3code t3code-nightly t3code-cli
           if git diff --cached --quiet; then
             echo "No changes"
             exit 0
@@ -35,7 +35,7 @@ jobs:
           git commit -m "Update specs (stable $(version t3code), nightly $(version t3code-nightly))"
           git push
 
-      # Every run triggers both packages, so a failed trigger heals the next day.
+      # Every run triggers all packages, so a failed trigger heals the next day.
       # OBS does not rebuild when the service result is unchanged.
       - name: Trigger OBS source services
         env:
@@ -46,7 +46,7 @@ jobs:
             echo "::error::Set secret OBS_TOKEN and variable OBS_PROJECT"
             exit 1
           fi
-          for package in t3code t3code-nightly; do
+          for package in t3code t3code-nightly t3code-cli; do
             curl -fsS --retry 3 -X POST -H "Authorization: Token $OBS_TOKEN" \
               "https://api.opensuse.org/trigger/runservice?project=$OBS_PROJECT&package=$package"
           done

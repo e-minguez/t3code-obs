@@ -1,0 +1,15 @@
+<!-- Commit to OBS package "t3code-cli" as _service. Runs on the OBS server:
+     1. fetch spec and changes from git  2. download the Source URLs in the spec -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://github.com/e-minguez/t3code-obs.git</param>
+    <param name="scm">git</param>
+    <param name="revision">main</param>
+    <param name="subdir">t3code-cli</param>
+    <param name="filename">t3code-cli-packaging</param>
+    <param name="version">_none_</param>
+    <param name="extract">t3code-cli.spec</param>
+    <param name="extract">t3code-cli.changes</param>
+  </service>
+  <service name="download_files"/>
+</services>
