@@ -1,0 +1,52 @@
+name: Update specs
+
+on:
+  schedule:
+    - cron: "15 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate specs from upstream releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./generate.sh
+
+      - name: Commit and push
+        run: |
+          git add t3code t3code-nightly
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          version() { awk '$1 == "Version:" {print $2; exit}' "$1/$1.spec"; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update specs (stable $(version t3code), nightly $(version t3code-nightly))"
+          git push
+
+      # Every run triggers both packages, so a failed trigger heals the next day.
+      # OBS does not rebuild when the service result is unchanged.
+      - name: Trigger OBS source services
+        env:
+          OBS_TOKEN: ${{ secrets.OBS_TOKEN }}
+          OBS_PROJECT: ${{ vars.OBS_PROJECT }}
+        run: |
+          if [[ -z "$OBS_TOKEN" || -z "$OBS_PROJECT" ]]; then
+            echo "::error::Set secret OBS_TOKEN and variable OBS_PROJECT"
+            exit 1
+          fi
+          for package in t3code t3code-nightly; do
+            curl -fsS --retry 3 -X POST -H "Authorization: Token $OBS_TOKEN" \
+              "https://api.opensuse.org/trigger/runservice?project=$OBS_PROJECT&package=$package"
+          done

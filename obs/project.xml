@@ -1,0 +1,18 @@
+<project name="@PROJECT@">
+  <title>T3 Code</title>
+  <description>T3 Code (https://github.com/pingdotgg/t3code), a desktop GUI for local coding agents, repackaged from the official Linux releases. Packages: t3code (stable) and t3code-nightly.
+
+Packaging: https://github.com/e-minguez/t3code-obs</description>
+  <person userid="@USER@" role="maintainer"/>
+  <debuginfo>
+    <disable/>
+  </debuginfo>
+  <repository name="openSUSE_Tumbleweed">
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+  <repository name="16.1">
+    <path project="openSUSE:Leap:16.1" repository="standard"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>
