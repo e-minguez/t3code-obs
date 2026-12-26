@@ -10,9 +10,9 @@
 %global _build_id_links none
 %global __os_install_post %{nil}
 
-%global upstream_tag v0.1.17
-%global upstream_version 0.1.17
-%global electron_version 44.12.2
+%global upstream_tag v0.1.18
+%global upstream_version 0.1.18
+%global electron_version 44.13.3
 %global appdir %{_libdir}/%{name}
 
 # Bundled libraries are private. Requires are generated from the main Electron
@@ -22,7 +22,7 @@
 %global __requires_exclude ^libffmpeg\\.so.*$
 
 Name:           t3code
-Version:        0.1.17
+Version:        0.1.18
 Release:        0
 Summary:        Desktop GUI for local coding agents
 License:        MIT
@@ -58,8 +58,8 @@ built-in updater is off: updates come from the package manager.
 
 %prep
 %setup -q -c -T
-echo "d6aedf0ced4587e54fe2742e71de649cad8388d94be1e6ac663a8798ef797507  %{SOURCE0}" | sha256sum -c -
-echo "cd26ce8c2078a674d7f6ca4d4b40e7f0231b7594a5513ceb488357cebd255f78  %{SOURCE1}" | sha256sum -c -
+echo "177b6ca73a4383200121d9f120a6d1120274c203c673d6f61b0d7e38d6a2c0c5  %{SOURCE0}" | sha256sum -c -
+echo "bb604e25dd83633331c2fc305f6643d84eda11ca43cd061e68c02ba5527af573  %{SOURCE1}" | sha256sum -c -
 cp -p %{SOURCE2} LICENSE
 
 ar x %{SOURCE0}

@@ -10,8 +10,8 @@
 %global _build_id_links none
 %global __os_install_post %{nil}
 
-%global upstream_tag v0.1.18-nightly.20261225.6761
-%global upstream_version 0.1.18-nightly.20261225.6761
+%global upstream_tag v0.1.19-nightly.20261226.6820
+%global upstream_version 0.1.19-nightly.20261226.6820
 %global electron_version 44.13.3
 %global appdir %{_libdir}/%{name}
 
@@ -22,7 +22,7 @@
 %global __requires_exclude ^libffmpeg\\.so.*$
 
 Name:           t3code-nightly
-Version:        0.1.18~nightly.20261225.6761
+Version:        0.1.19~nightly.20261226.6820
 Release:        0
 Summary:        Desktop GUI for local coding agents (nightly builds)
 License:        MIT
@@ -60,7 +60,7 @@ Nightly channel. Can be installed next to the stable t3code package.
 
 %prep
 %setup -q -c -T
-echo "b135ce09e65fecd3def3940b5f466ccf9f23b6025f6f06ff071138a0d40106f1  %{SOURCE0}" | sha256sum -c -
+echo "b8e0186eda045906dff972ebf78132dd78035586f0e2f541d3768e11da6e0aa5  %{SOURCE0}" | sha256sum -c -
 echo "bb604e25dd83633331c2fc305f6643d84eda11ca43cd061e68c02ba5527af573  %{SOURCE1}" | sha256sum -c -
 cp -p %{SOURCE2} LICENSE
 

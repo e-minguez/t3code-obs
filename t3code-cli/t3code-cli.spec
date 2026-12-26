@@ -10,8 +10,8 @@
 %global _build_id_links none
 %global __os_install_post %{nil}
 
-%global upstream_tag v0.1.17
-%global upstream_version 0.1.17
+%global upstream_tag v0.1.18
+%global upstream_version 0.1.18
 %global appdir %{_libdir}/%{name}
 # Oldest cloudflared this T3 Code release accepts
 %global cloudflared_min 2026.10.3
@@ -22,7 +22,7 @@
 %global __requires_exclude_from ^%{appdir}/(node_modules|resource-monitor|client)/.*$
 
 Name:           t3code-cli
-Version:        0.1.17
+Version:        0.1.18
 Release:        0
 Summary:        Command line tool and headless server for T3 Code
 License:        MIT
@@ -48,7 +48,7 @@ packaged version. In contrast, "t3 up", "t3 service install" and "t3 update"
 download a separate copy into the home directory, which zypper does not update.
 
 %prep
-echo "bf4f5fb427ccc44d980f67884252febc8f34f5902ac07734c1cac2b2b33f332e  %{SOURCE0}" | sha256sum -c -
+echo "f0e117ca1fd9319a6161db432f99db7f51ef26d59e1efdb5dd3001eab97f75b2  %{SOURCE0}" | sha256sum -c -
 %setup -q -n t3-%{upstream_version}-linux-x64
 cp -p %{SOURCE1} LICENSE
 # Copy of the Ubuntu library, use the one from the distribution
